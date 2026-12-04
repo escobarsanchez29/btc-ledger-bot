@@ -7,7 +7,7 @@
 //
 // The bot:
 //   - Rides a trend only when ALL THREE assets confirm it: each asset's close above its
-//     24-candle SMA by at least 1% for 3 closes in a row. It buys 30% of total holdings
+//     24-candle SMA by at least 1% for 2 closes in a row. It buys 30% of total holdings
 //     per asset (90% invested at most, 10% BTC buffer) and holds until the trend breaks
 //     (close below SMA by 1% for 3 closes), then sells the whole position.
 //   - In flat or choppy markets it stays in BTC: no trade is better than a whipsawed one.
@@ -27,7 +27,11 @@
 const STEP_MS = 15 * 60_000;
 const K = 24; // SMA length, in 15-minute candles (6 hours)
 const BAND_BPS = 100; // 1% above/below the SMA to call a trend
-const CONFIRM = 3; // consecutive closes beyond the band to act
+const ENTRY_CONFIRM = 2; // consecutive closes beyond the band to enter (2, not 3: a
+// single noisy candle breaking a 3-streak delayed entry by ~10-18 steps in perturbed
+// twins, losing ~1% in a steep rally; 2 keeps 12/12 twin wins)
+const EXIT_CONFIRM = 3; // consecutive closes beyond the band to exit (slower exit
+// avoids whipsawing out of a rally on one noisy candle)
 const BUY_PCT = 30; // percent of total holdings per asset on entry
 const PROBE_STEP = 240; // step from which the minimum-bar probe may fire
 const PROBE_LATE_STEP = 260; // step from which the probe fires on any asset's line
@@ -158,11 +162,11 @@ function decide(line) {
       s.streakUp = 0;
       s.streakDn = 0;
     }
-    s.up = s.streakUp >= CONFIRM;
+    s.up = s.streakUp >= ENTRY_CONFIRM;
 
     if (s.qty > 0n) {
       // Holding: exit the whole position when the trend breaks.
-      if (s.streakDn >= CONFIRM && s.pending === null) {
+      if (s.streakDn >= EXIT_CONFIRM && s.pending === null) {
         s.pending = { side: 'sell', spend: 0n, qty: s.qty, t };
         return '{"action":"sell","pct":100}\n';
       }

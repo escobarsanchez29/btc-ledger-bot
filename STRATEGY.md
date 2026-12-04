@@ -14,9 +14,12 @@ rally comes, the bot buys in and holds it to the end of the window.
 
 - **Signal:** per asset, the 24-candle (6-hour) simple moving average of closes.
   An asset is "in uptrend" when its close is more than **1% above** its SMA for
-  **3 closes in a row**; "trend broken" when its close is more than 1% below its SMA
+  **2 closes in a row**; "trend broken" when its close is more than 1% below its SMA
   for 3 closes in a row. All comparisons are exact integer arithmetic
   (`close × K` vs `SMA-sum × (10000 ± 100) / 10000`); no floats anywhere.
+  Entry uses 2 confirms, not 3: in perturbed twins a single noisy candle breaking
+  a 3-close streak delayed entry by 10–18 steps into the steepest part of the
+  rally, losing ~1% (3 of 12 twins); 2 confirms keeps 12/12 twin wins.
 - **Entry:** when an asset is in uptrend **and all three assets are in uptrend at
   the same time**, buy **30% of total holdings** in that asset. At most 90% is ever
   invested (three assets × 30%), leaving a 10% BTC buffer so no buy is ever rejected
@@ -58,16 +61,16 @@ drawdown 212,032 ppm — both match `grade-local` on the kit baselines).
 
 | Test | Result |
 |---|---|
-| Full practice score | **1.039870 BTC** (top practice entry at discovery: 1.0083) |
-| 13 rolling-origin windows (288 + 3×192 + 9×96) | **13/13 beat hold+1-trade (0.9994)**, mean 1.0119 |
-| 12 perturbed twins (lognormal ±0.75%/candle) | **12/12 beat baseline**, mean 1.0339 |
-| 12 perturbed twins (±1.0%/candle) | **12/12 beat baseline**, mean 1.0262 |
-| 6 time-shift twins (±3–12 steps per asset) | **6/6 beat baseline**, mean 1.0344 |
-| 10 noise-only windows (flat random walk) | 9/10 beat baseline, mean 0.9989, avg 0.1 trades |
+| Full practice score | **1.037747 BTC** (top practice entry at discovery: 1.0083) |
+| 13 rolling-origin windows (288 + 3×192 + 9×96) | **13/13 beat hold+1-trade (0.9994)**, mean 1.0107 |
+| 12 perturbed twins (lognormal ±0.75%/candle) | **12/12 beat baseline**, mean 1.0314 |
+| 12 perturbed twins (±1.0%/candle) | **12/12 beat baseline**, mean 1.0343 |
+| 6 time-shift twins (±3–12 steps per asset) | **6/6 beat baseline**, mean 1.0361 |
+| 10 noise-only windows (flat random walk) | 8/10 beat baseline, mean 0.9950, avg 0.4 trades |
 | Return-inverted window (alts fall ~9%) | 1.000000, 0 trades — never fooled into buying the fall |
 | Time-reversed window (rally first, then flat) | 1.000000, 0 trades |
-| Rally-then-crash (−8% in last 48 steps) | 0.9492 vs 0.8613 for buy-and-hold |
-| Full practice: trades / fees | 3 trades (SOL, RAY at step 232; ETH at 233), fees 0.56% of equity |
+| Rally-then-crash (−8% in last 48 steps) | 0.9473 vs 0.8613 for buy-and-hold |
+| Full practice: trades / fees | 3 trades (SOL, RAY at step 231; ETH at 232), fees 0.56% of equity |
 
 Rejected alternatives, all measured on the same harness: single-asset momentum
 (score 0.62), buy-and-hold (5–6/13 windows), loose trend rules (K16–K48, band
